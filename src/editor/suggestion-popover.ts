@@ -165,6 +165,11 @@ export function hideSuggestionPopover(mf: _Mathfield): void {
   mf.suggestionIndex = 0;
   const panel = document.getElementById('mathlive-suggestion-popover');
   if (panel) {
+    try {
+      if (panel.matches(':popover-open')) panel.hidePopover();
+    } catch {
+      /* popover API unsupported */
+    }
     releaseSharedElement('mathlive-suggestion-popover');
   }
 }
@@ -182,6 +187,17 @@ export function createSuggestionPopover(
   }
 
   panel = getSharedElement('mathlive-suggestion-popover');
+  /* Render in the top layer: app overlays using the native `popover` API
+   * (e.g. Angular CDK dialogs with `usePopover`, the default) paint above
+   * any z-index, so the suggestion panel would be invisible behind them.
+   * A manual popover shown after them lands above them instead. */
+  try {
+    if (panel.getAttribute('popover') !== 'manual')
+      panel.setAttribute('popover', 'manual');
+    if (!panel.matches(':popover-open')) panel.showPopover();
+  } catch {
+    /* popover API unsupported — stay in z-index stacking */
+  }
   panel.addEventListener('pointerdown', (ev) => ev.preventDefault());
   panel.addEventListener('click', (ev) => {
     let el: HTMLElement | null = ev.target as HTMLElement;
