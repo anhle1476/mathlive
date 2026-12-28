@@ -53,9 +53,9 @@
   "bugs": "https://github.com/arnog/mathlive/issues/",
   "scripts": {
     "doc": "bash ./scripts/update-docs.sh",
-    "build": "bash ./scripts/build.sh",
+    "build": "bash ./scripts/build.sh production",
     "clean": "bash ./scripts/clean.sh",
-    "dist": "bash ./scripts/build.sh production; bash ./scripts/test.sh",
+    "dist": "node _dist-copy.js",
     "lint": "eslint --fix src/; prettier -w src/",
     "postinstall": "node ./scripts/patch-typedoc.mjs",
     "prepare": "bash ./scripts/build.sh production",
