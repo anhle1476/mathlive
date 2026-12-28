@@ -1911,6 +1911,7 @@ export class Parser {
         style: this.parsingContext.style,
         resourceBudget: this.resourceBudget,
       }),
+      def: def.def,
     });
   }
 

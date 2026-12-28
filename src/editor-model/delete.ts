@@ -7,6 +7,7 @@ import { range } from './selection-utils';
 import { MathfieldElement } from 'public/mathfield-element';
 import type { Branch } from 'core/types';
 import type { Range } from 'public/core-types';
+import { reloadParentsMacros } from 'atoms/macro';
 import { ArrayAtom } from 'atoms/array';
 
 // import {
@@ -154,6 +155,7 @@ function onDelete(
     }
 
     model.position = pos;
+    reloadParentsMacros(parent);
     return true;
   }
 
@@ -194,6 +196,7 @@ function onDelete(
       }
     }
 
+    reloadParentsMacros(parent);
     return true;
   }
 
@@ -209,6 +212,7 @@ function onDelete(
     parent.addChildrenAfter(atom.removeBranch('body'), atom);
     parent.removeChild(atom);
     model.position = model.offsetOf(pos);
+    reloadParentsMacros(parent);
     return true;
   }
 
@@ -230,6 +234,7 @@ function onDelete(
       model.position = model.offsetOf(
         direction === 'forward' ? atom.firstChild : atom.lastChild
       );
+      reloadParentsMacros(parent);
       return true;
     }
 
@@ -253,6 +258,7 @@ function onDelete(
       model.position = model.offsetOf(
         first.length > 0 ? first[first.length - 1] : second[0]
       );
+      reloadParentsMacros(parent);
       return true;
     }
 
@@ -260,6 +266,7 @@ function onDelete(
       model.position = model.offsetOf(atom.leftSibling);
     else model.position = model.offsetOf(atom);
 
+    reloadParentsMacros(parent);
     return true;
   }
 
@@ -282,6 +289,7 @@ function onDelete(
             : (atom.superscript?.[0].lastSibling ??
               atom.subscript?.[0].lastSibling);
         if (pos) model.position = model.offsetOf(pos);
+        reloadParentsMacros(parent);
         return true;
       }
 
@@ -296,6 +304,7 @@ function onDelete(
           : Math.max(0, model.offsetOf(atom) - 1);
       atom.parent!.removeChild(atom);
       model.position = pos;
+      reloadParentsMacros(parent);
       return true;
     }
 
@@ -349,6 +358,7 @@ function onDelete(
       }
     }
 
+    reloadParentsMacros(parent);
     return true;
   }
 
@@ -362,10 +372,12 @@ function onDelete(
       parent.parent!.removeChild(parent);
       model.announce('delete', undefined, [parent]);
       model.position = pos;
+      reloadParentsMacros(parent);
       return true;
     }
     model.announce('delete', undefined, [atom]);
     model.position = pos;
+    reloadParentsMacros(parent);
     return true;
   }
 
@@ -380,6 +392,7 @@ function onDelete(
     parent.parent!.removeChild(parent);
     model.announce('delete', undefined, [parent]);
     model.position = pos;
+    reloadParentsMacros(parent);
     return true;
   }
 
@@ -438,6 +451,7 @@ export function deleteBackward(model: _Model): boolean {
       // to prevent stale shortcuts from being triggered (issue #2733)
       if (model.root.hasEmptyBranch('body'))
         model.mathfield.flushInlineShortcutBuffer();
+      reloadParentsMacros(targetParent);
     }
   );
 }
@@ -483,6 +497,7 @@ export function deleteForward(model: _Model): boolean {
 
       const targetParent = target.parent!;
       targetParent.removeChild(target);
+      reloadParentsMacros(targetParent);
       let sibling = model.at(model.position)?.rightSibling;
       while (sibling?.type === 'subsup') {
         sibling.parent!.removeChild(sibling);
@@ -662,6 +677,8 @@ export function deleteRange(
   return model.deferNotifications(
     { content: true, selection: true, type },
     () => {
+      const macroParents = new Set(model.getAtoms(range).map((x) => x.parent));
+
       // Track special atom parents and their relationship to the selection
       const specialAtomInfo = new Map<
         Atom,
@@ -847,6 +864,8 @@ export function deleteRange(
 
       // Set position to where deletion started if not already set
       if (specialAtomInfo.size === 0) model.position = startPos;
+
+      for (const parent of macroParents) reloadParentsMacros(parent);
 
       // If the field is now empty, flush the inline shortcut buffer
       // to prevent stale shortcuts from being triggered (issue #2733)
