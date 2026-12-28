@@ -175,7 +175,14 @@ export function updateSuggestionPopoverPosition(
 export function hideSuggestionPopover(mf: _Mathfield): void {
   mf.suggestionIndex = 0;
   const panel = document.getElementById('mathlive-suggestion-popover');
-  if (panel) releaseSharedElement('mathlive-suggestion-popover');
+  if (panel) {
+    try {
+      if (panel.matches(':popover-open')) panel.hidePopover();
+    } catch {
+      /* popover API unsupported */
+    }
+    releaseSharedElement('mathlive-suggestion-popover');
+  }
 }
 
 export function createSuggestionPopover(
@@ -190,6 +197,13 @@ export function createSuggestionPopover(
   }
 
   panel = getSharedElement('mathlive-suggestion-popover');
+  // Top layer: app overlays using the native popover API paint above any z-index
+  try {
+    panel.setAttribute('popover', 'manual');
+    if (!panel.matches(':popover-open')) panel.showPopover();
+  } catch {
+    /* popover API unsupported */
+  }
   panel.addEventListener('pointerdown', (ev) => ev.preventDefault());
   panel.addEventListener('click', (ev) => {
     let el: HTMLElement | null = ev.target as HTMLElement;
